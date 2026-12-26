@@ -1,16 +1,21 @@
-use minigrep::Config;
+use minigrep::{execute, RunEnv};
+use std::io::{self, IsTerminal};
 use std::{env, process};
 
 fn main() {
-    let config = Config::build(env::args()).unwrap_or_else(|err| {
-        eprintln!("Problem parsing arguments : {err}");
-        process::exit(1);
-    });
-    println!("Searching for {}", config.query);
-    println!("In file {}", config.file_path);
+    let stdin = io::stdin();
+    let mut stdout = io::stdout().lock();
+    let mut stderr = io::stderr().lock();
 
-    if let Err(e) = minigrep::run(config) {
-        eprintln!("Application error : {e}");
-        process::exit(1);
-    }
+    let code = execute(
+        env::args(),
+        RunEnv {
+            stdin: stdin.lock(),
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+            stdin_is_tty: io::stdin().is_terminal(),
+            stdout_is_tty: io::stdout().is_terminal(),
+        },
+    );
+    process::exit(code);
 }
